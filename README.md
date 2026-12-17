@@ -1,18 +1,41 @@
-# Finding a hole by touch: contact-based localization for robotic peg-in-hole
+# Robots that plug things in by feel
 
-Semester project, 2026 · Philippe Schaack
+**Three gentle presses tell a robot where the hole is, with no camera and no
+precise fixturing.**
 
-A UR5e robot arm holds a round peg and has to insert it into a hole whose position
-is known only to within about 15 mm. That is far outside the 0.5 mm the insertion
-can tolerate. There is no camera. The hole sits in a block mounted on springs, so the
-block tilts slightly when the peg presses on it. The arm presses three times on the
-block's flat top face, beside the hole, and reads the tilt from its own tool pose
-and wrist force/torque sensor. A physics model of the spring-mounted block then
-turns those three readings into an estimate of where the hole is.
+Plugging in a connector, seating a pin or inserting a shaft is easy for people
+and still hard for robots. The hole is rarely exactly where the robot expects it:
+parts sit a few millimetres off, fixtures flex, and at the moment of insertion the
+gripper hides the hole from any camera. Yet the insertion itself tolerates less
+than half a millimetre. Factories close that gap with expensive precision
+fixtures or slow search patterns that wiggle the part until it drops in.
 
-In simulation (NVIDIA Isaac Lab), this took a scripted insertion from **0 of 48**
-successful insertions to **36 of 48**. On 144 new cases, a single
-force-guided retry raised the success rate from **108 to 121**.
+This project closes it by touch. The robot presses the part three times on the
+surface next to the hole. Each press tilts the compliant mount slightly, and the
+arm's own joint and wrist force/torque sensors register that tilt. A physics
+model of the mount turns the three readings into the hole's position, and the
+robot inserts there.
+
+**Result (simulation, UR5e arm):** with the hole up to **15 mm** from where the
+robot expected it, successful insertions rose from **0 of 48 to 36 of 48** after
+the three presses. On 144 new cases, a single force-guided retry raised that to
+**121 of 144**. It needs no camera, no extra sensor and no training data.
+
+<sub>Semester project, 2026 · Philippe Schaack</sub>
+
+### How it works
+
+1. **Press.** The arm pushes the peg onto the block's flat top face at three
+   fixed spots beside the hole, stopping at about 10 N each time.
+2. **Read.** The hole sits in a spring-mounted block, so each press tilts the
+   block in a direction that depends on where the hole is. The arm records its
+   tool pose and wrist force/torque at each press.
+3. **Fit.** A model of the springs predicts those readings for any candidate hole
+   position. A least-squares fit picks the best match, and an acceptance test
+   rejects ambiguous fits instead of guessing.
+4. **Insert.** The arm moves to the estimated position and inserts. If it stalls,
+   one small force-guided retry follows the contact force; it rescued 13 of
+   the 36 failed insertions in the 144-case run.
 
 ## What I built
 
