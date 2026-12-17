@@ -24,8 +24,11 @@ robot inserts there.
 
 **Result (simulation, UR5e arm):** with the hole up to **15 mm** from where the
 robot expected it, successful insertions rose from **0 of 48 to 36 of 48** after
-the three presses. On 144 new cases, a single force-guided retry raised that to
-**121 of 144**. It needs no camera, no extra sensor and no training data.
+the three presses, and the estimate was within about **0.3 mm** (median). On a
+final benchmark of 384 harder cases (offsets up to 30 mm, springs off by up to
+±10 %), a single force-guided retry raised the scripted insertion from **184 to
+246 successes**, ahead of every reinforcement-learning policy tested (best: 162).
+It needs no camera, no extra sensor and no training data.
 
 <sub>Semester project, 2026 · Philippe Schaack</sub>
 
@@ -40,8 +43,8 @@ the three presses. On 144 new cases, a single force-guided retry raised that to
    position. A least-squares fit picks the best match, and an acceptance test
    rejects ambiguous fits instead of guessing.
 4. **Insert.** The arm moves to the estimated position and inserts. If it stalls,
-   one small force-guided retry follows the contact force; it rescued 13 of
-   the 36 failed insertions in the 144-case run.
+   one retry shifts the target 0.5 mm along the measured contact force; it
+   rescued 62 of the 194 stalls in the 384-case benchmark.
 
 ## What I built
 
@@ -50,14 +53,15 @@ the three presses. On 144 new cases, a single force-guided retry raised that to
   three presses by weighted least squares, and runs an acceptance test that
   rejects estimates it can't trust. It also corrects the wrench for the tool's
   own weight.
-- **Simulation experiments.** I built a 48-case benchmark and a 144-case
-  comparison in Isaac Lab and NVIDIA Isaac Sim. The work included the task, the
+- **Simulation experiments.** I built the task and a frozen 384-case benchmark
+  (four conditions: 15 or 30 mm offsets, nominal or ±10 % stiffness) in Isaac Lab
+  and NVIDIA Isaac Sim, comparing seven insertion strategies on identical cases. The work included the task, the
   contact sensing and a fixed scoring rule (peg at least 30 mm deep, within
   0.25 mm of the hole's axis and within 3° of alignment for 100 ms), with batch
   runs on the ETH Euler GPU cluster.
 - **Reinforcement-learning comparisons.** I trained PPO policies to choose where
-  to press and to correct the insertion target, and compared them with the
-  scripted baseline on the same cases.
+  to press and to insert the peg, and compared them with the scripted controller
+  on the same cases, with paired sign tests. RL never beat the script.
 - **Robot data recording** ([`robot_logging/`](robot_logging/)). The recorder logs
   the real UR5e's tool pose and wrist wrench over RTDE in receive-only mode, so it
   can never send a motion command. A checker flags timing gaps, unit errors and
@@ -71,7 +75,9 @@ the three presses. On 144 new cases, a single force-guided retry raised that to
 | Question | Result |
 | --- | --- |
 | Hole up to 15 mm off, three presses, scripted insertion | 0/48 at the expected position → **36/48 at the estimated position** (48/48 with the true position) |
-| 144 new cases, estimated position | **108/144** scripted; **121/144** with one force-guided 0.5 mm retry (13 gained, none lost); 116/144 with a learned PPO target correction and the same retry |
+| How accurate is the estimate? | Median error **0.30 mm** at offsets up to 15 mm, 0.72 mm up to 30 mm (96 cases each) |
+| Final benchmark: 384 cases, 15–30 mm offsets, nominal or ±10 % springs | Scripted insertion **184/384**; with one retry at the same target 194; along the wrist force 236; along the centre of pressure **246/384** |
+| Can reinforcement learning insert better? | No: retrained PPO policies reached 162 and 140/384, the inherited policy 46/384 with 41 emergency stops |
 | Does wrist force/torque help beyond pose alone? | Yes: the error fell in 47 of 48 cases |
 | Can a PPO policy choose better press sites? | Not shown: 36/48 against 37/48 for the fixed sites |
 | Does a stiffer fixture help? | More precise in clean simulation, but less robust to sensor noise (see below) |
@@ -95,11 +101,12 @@ more than the variation itself.*
 
 ## Limits
 
-- All counts above are from simulation. The safety checks and the scoring still
-  use the simulator's true hole pose, and the estimator was given the fixture
-  stiffness.
-- The hardware pilot (December 2026) completed the three presses on the real
-  arm, but the estimator rejected its result. Localization and insertion on the
+- All counts above are from simulation. The scoring uses the simulator's true
+  hole pose, and the estimator was given the nominal fixture stiffness.
+- The hardware pilot (December 2026) completed three clean presses on the real
+  arm, but two hole positions fit almost equally well, so the robot fell back to
+  its initial guess and the peg stuck on the rim. Worn gripper fingers let the
+  peg tilt in the grip. Localization and insertion on the
   real robot are not yet validated.
 
 ## Try it
