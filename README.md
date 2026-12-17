@@ -3,6 +3,12 @@
 **Three gentle presses tell a robot where the hole is, with no camera and no
 precise fixturing.**
 
+<p align="center">
+  <img src="figures/press_and_insert.gif" width="80%" alt="Simulated UR5e pressing a peg three times beside a hole, then inserting it at the estimated position">
+</p>
+<p align="center"><sub>Simulation, 2× speed. Red circles: press sites. Blue dot: the hole estimate.
+Green ring: the true hole centre, shown for reference only; the robot doesn't see it.</sub></p>
+
 Plugging in a connector, seating a pin or inserting a shaft is easy for people
 and still hard for robots. The hole is rarely exactly where the robot expects it:
 parts sit a few millimetres off, fixtures flex, and at the moment of insertion the
