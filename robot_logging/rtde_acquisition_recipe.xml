@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- Output-only RTDE recipe; not yet tested on a robot. -->
+<!-- Timestamp, TCP pose and wrist wrench for the receive-only recorder. -->
+<rtde_config>
+  <recipe key="out">
+    <field name="timestamp" type="DOUBLE"/>
+    <field name="actual_TCP_pose" type="VECTOR6D"/>
+    <field name="actual_TCP_force" type="VECTOR6D"/>
+  </recipe>
+</rtde_config>
